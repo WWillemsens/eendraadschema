@@ -1,5 +1,5 @@
 import { List_Item } from "./List_Item";
-import { htmlspecialchars, deepClone } from "../general";
+import { htmlspecialchars, deepClone, svgTextWidth } from "../general";
 import { SVGSymbols } from "../SVGSymbols";
 import { SVGelement } from "../SVGelement";
 import { Hierarchical_List } from "../Hierarchical_List";
@@ -289,7 +289,10 @@ export class Electro_Item extends List_Item {
   addAddressToSVG(mySVG: SVGelement, starty:number = 60, godown:number = 15, shiftx:number = 0): String {
     let returnstr:string = "";
     if (!(/^\s*$/.test(this.props.adres))) { //check if adres contains only white space
-      returnstr = '<text x="' + ((mySVG.xright-20)/2 + 21 + shiftx) + '" y="' + starty + '" style="text-anchor:middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic">' + htmlspecialchars(this.props.adres) + '</text>';
+      const x = (mySVG.xright-20)/2 + 21 + shiftx;
+      const halfwidth = svgTextWidth(htmlspecialchars(this.props.adres),10,'font-style="italic"') / 2;
+      mySVG.addTextExtent(x - halfwidth, x + halfwidth);
+      returnstr = '<text x="' + x + '" y="' + starty + '" style="text-anchor:middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic">' + htmlspecialchars(this.props.adres) + '</text>';
       mySVG.ydown = mySVG.ydown + godown;
     }
     return returnstr;

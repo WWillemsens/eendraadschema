@@ -130,6 +130,20 @@ import { dialogAlert } from "./utils/DialogHelpers";
 
  *****************************************************************************/
 
+// -- Toestand voor het gelijk uitlijnen van verlengde aansluitlijnen binnen een kring --
+// Bewust buiten de klasse gehouden zodat dit niet mee in de JSON van het schema terechtkomt.
+const horizontalGapAlignment = {
+  lastGaps: new Map<number, Array<number>>(), // id van de horizontale stapel -> verlengingen van de laatste tekening
+  forcedGaps: new Map<number, Array<number>>(), // id van de horizontale stapel -> minimale verlengingen op te leggen
+  kringenInProgress: new Set<number>(), // kringen waarvoor de uitlijning momenteel berekend wordt
+};
+
+// Types die in een kring niet als "rij" meedoen voor het gelijk uitlijnen van de aansluitlijnen
+const TYPES_ZONDER_RIJ_UITLIJNING: Array<string> = [
+  "", "Bord", "Splitsing", "Domotica", "Vrije ruimte", "Domotica module (verticaal)", "Omvormer",
+  "Aftakdoos", "Domotica gestuurde verbruiker", "Kring", "Leiding", "Aansluiting", "Container",
+];
+
 export class Hierarchical_List {
   // -- Public variables --
 
@@ -1318,6 +1332,60 @@ export class Hierarchical_List {
     }
   }
 
+  // -- Tekent een kring (verticale stapel) waarbij de verlengde aansluitlijnen van alle rijen gelijk uitgelijnd worden --
+
+  private toSVGMetUitgelijndeRijen(
+    myParent: number,
+    stack: string,
+    minxleft: number,
+    includeparent: boolean
+  ): SVGelement {
+    const state = horizontalGapAlignment;
+
+    // De rijen van de kring zijn de directe kinderen die zelf horizontaal getekend worden
+    let rijIds: Array<number> = [];
+    for (let i = 0; i < this.length; i++) {
+      if (
+        this.active[i] &&
+        this.data[i].parent == myParent &&
+        !(this.data[i] as Electro_Item).isAttribuut() &&
+        !TYPES_ZONDER_RIJ_UITLIJNING.includes(this.data[i].props.type)
+      ) rijIds.push(this.id[i]);
+    }
+
+    state.kringenInProgress.add(myParent);
+    try {
+      // Eerste tekening: nodige verlengingen per rij verzamelen
+      for (const id of rijIds) state.lastGaps.delete(id);
+      let result: SVGelement = this.toSVG(myParent, stack, minxleft, includeparent);
+
+      let maxGaps: Array<number> = [];
+      for (const id of rijIds) {
+        const gaps = state.lastGaps.get(id);
+        if (gaps == null) continue;
+        gaps.forEach((g, k) => (maxGaps[k] = Math.max(maxGaps[k] ?? 0, g)));
+      }
+
+      // Enkel opnieuw tekenen als er een rij is die nog niet de grootste verlenging heeft
+      const moetUitlijnen = rijIds.some((id) => {
+        const gaps = state.lastGaps.get(id);
+        return gaps != null && gaps.some((g, k) => k > 0 && g < (maxGaps[k] ?? 0));
+      });
+
+      if (moetUitlijnen) {
+        for (const id of rijIds) state.forcedGaps.set(id, maxGaps);
+        try {
+          result = this.toSVG(myParent, stack, minxleft, includeparent);
+        } finally {
+          for (const id of rijIds) state.forcedGaps.delete(id);
+        }
+      }
+      return result;
+    } finally {
+      state.kringenInProgress.delete(myParent);
+    }
+  }
+
   // -- Functie om de tree links te tekenen te starten by node met id = myParent --
 
   toSVG(
@@ -1327,6 +1395,17 @@ export class Hierarchical_List {
     includeparent: boolean = false
   ) {
     //stack can be "horizontal" or "vertical"
+
+    // Binnen een kring worden verlengde aansluitlijnen gelijk doorgetrokken over alle rijen.
+    // Eerst tekenen we de kring een keer om te zien welke verlengingen nodig zijn, daarna
+    // tekenen we opnieuw waarbij iedere rij minstens de grootste verlenging per positie krijgt.
+    if (
+      stack == "vertical" &&
+      !horizontalGapAlignment.kringenInProgress.has(myParent) &&
+      this.getElectroItemById(myParent)?.getType() == "Kring"
+    ) {
+      return this.toSVGMetUitgelijndeRijen(myParent, stack, minxleft, includeparent);
+    }
 
     // Eerst creëren we een array van SVGelements met alle kinderen van myParent en eventueel myParent zelf
     let inSVG: Array<SVGelement> = new Array<SVGelement>(); //Results from nested calls will be added here
@@ -1496,9 +1575,35 @@ export class Hierarchical_List {
         let max_yup: number = 0; //What is the maximal distance above the horizontal line?
         let max_ydown: number = 0; //What is the maximal distance below the horizontal line?
 
+        // Bepaal per element hoeveel extra aansluitlijn nodig is zodat de tekst van het vorige
+        // element niet overlapt met de tekst (textLeft) of gereserveerde ruimte (reserveLeft) van dit element
+        const TEXT_MARGIN: number = 4;
+        let gap: Array<number> = new Array<number>(elementCounter).fill(0);
+        let lastTextRight: number | null = null; // rechterrand van de laatste tekst, in coordinaten van de output
+        let scanpos: number = 0;
+        const forced = horizontalGapAlignment.forcedGaps.get(myParent);
+        for (let i = 0; i < elementCounter; i++) {
+          const lefts = [inSVG[i].textLeft, inSVG[i].reserveLeft].filter((v): v is number => v != null);
+          if (lefts.length > 0 && lastTextRight != null && i > 0) {
+            gap[i] = Math.max(0, Math.ceil(lastTextRight + TEXT_MARGIN - (scanpos + Math.min(...lefts))));
+          }
+          if (i > 0 && forced != null && forced[i] != null) gap[i] = Math.max(gap[i], forced[i]);
+          scanpos += gap[i];
+          if (inSVG[i].textRight != null) {
+            lastTextRight = Math.max(lastTextRight ?? -Infinity, scanpos + inSVG[i].textRight);
+          }
+          outSVG.addTextExtent(
+            inSVG[i].textLeft == null ? null : scanpos + inSVG[i].textLeft,
+            inSVG[i].textRight == null ? null : scanpos + inSVG[i].textRight
+          );
+          outSVG.addReserveLeft(inSVG[i].reserveLeft == null ? null : scanpos + inSVG[i].reserveLeft);
+          scanpos += inSVG[i].xleft + inSVG[i].xright;
+        }
+        horizontalGapAlignment.lastGaps.set(myParent, gap);
+
         // analyse the size of the structure. Build horizontally
         for (let i = 0; i < elementCounter; i++) {
-          width = width + inSVG[i].xleft + inSVG[i].xright;
+          width = width + gap[i] + inSVG[i].xleft + inSVG[i].xright;
           max_yup = Math.max(max_yup, inSVG[i].yup);
           max_ydown = Math.max(max_ydown, inSVG[i].ydown);
         }
@@ -1522,6 +1627,13 @@ export class Hierarchical_List {
 
         for (let i = 0; i < elementCounter; i++) {
           const elementId = inSVGIds[i] || 0;
+          if (gap[i] > 0) {
+            // Verleng de aansluiting om plaats te maken voor de tekst
+            outSVG.data +=
+              '<line x1="' + xpos + '" x2="' + (xpos + gap[i]) +
+              '" y1="' + max_yup + '" y2="' + max_yup + '" stroke="black" />';
+            xpos += gap[i];
+          }
           outSVG.data +=
             '<svg x="' +
             xpos +
@@ -1577,6 +1689,15 @@ export class Hierarchical_List {
           outSVG.xright = Math.max(max_xright, 25); // foresee at least 25 at the right
         } else {
           outSVG.xright = Math.max(max_xright, 0);
+        }
+
+        // Geef de rechterrand van de teksten en de gereserveerde ruimte links door, zodat een element
+        // ernaast (bv. een volgende kring in een bord) hier rekening mee kan houden.
+        // textLeft wordt bewust niet doorgegeven: enkel reserveLeft bepaalt de ruimte links van een verticale stapel.
+        for (let i = 0; i < elementCounter; i++) {
+          const xshift = outSVG.xleft - inSVG[i].xleft;
+          outSVG.addTextExtent(null, inSVG[i].textRight == null ? null : xshift + inSVG[i].textRight);
+          outSVG.addReserveLeft(inSVG[i].reserveLeft == null ? null : xshift + inSVG[i].reserveLeft);
         }
 
         // create the output data

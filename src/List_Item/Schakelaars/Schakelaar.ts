@@ -262,7 +262,19 @@ export class Schakelaar {
         outputstr += '<line x1="' + startx + '" x2="' + endx + '" y1="25" y2="25" stroke="black" />'
                   +  '<use xlink:href="' + symbol + '" x="' + endx + '" y="25" />';
 
-        return({endx: endx, str: outputstr, lowerbound: null});        
+        return({endx: endx, str: outputstr, lowerbound: null});
+    }
+
+    /* Tekent een uitgaande verbindingslijn rechts van een blokvormig symbool.
+       Zonder deze lijn stopt de tekening exact op de rand van het kader waardoor
+       de uitgang van bv. een teleruptor te kort oogt. */
+
+    uitgaandeLijnToDrawReturnObj(startx: number, lengte: number = 20): drawReturnObj {
+        let endx = startx + lengte;
+
+        let outputstr = '<line x1="' + startx + '" x2="' + endx + '" y1="25" y2="25" stroke="black" />';
+
+        return({endx: endx, str: outputstr, lowerbound: null});
     }
 
     extraPlaatsRechts() : number {
@@ -346,9 +358,13 @@ export class Schakelaar {
                 ( {endx: endx, str: outputstr} = (this.defaulttoDrawReturnObj(startx,'#schemerschakelaar')) ); 
                 endx += 40; 
                 break;
-            case "teleruptor": 
-                ( {endx: endx, str: outputstr} = (this.defaulttoDrawReturnObj(startx,'#teleruptor')) ); 
-                endx += 40; 
+            case "teleruptor":
+                ( {endx: endx, str: outputstr} = (this.defaulttoDrawReturnObj(startx,'#teleruptor')) );
+                endx += 40;
+                if (!sitplan) { // in het situatieplan wordt ook het lijntje links weggelaten
+                    let uit = this.uitgaandeLijnToDrawReturnObj(endx);
+                    endx = uit.endx; outputstr += uit.str;
+                }
                 lowerbound = Math.max(lowerbound,30);
                 break;
             case "dimmer": 

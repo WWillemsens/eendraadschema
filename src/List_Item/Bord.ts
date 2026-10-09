@@ -72,6 +72,9 @@ export class Bord extends Electro_Item {
         return mySVG;
     }
 
+    // Extra vrije ruimte links van een bord dat in een kring staat, t.o.v. tekst van de kring ervoor
+    static readonly MARGE_LINKS_IN_KRING: number = 10;
+
     toSVG(sitplan: boolean = false, mirrortext: boolean = false) {
         let mySVG:SVGelement; // = new SVGelement();
 
@@ -112,6 +115,9 @@ export class Bord extends Electro_Item {
         // Teken de lijn onderaan
         mySVG.data += '<line x1="4" x2="' + (mySVG.xleft + mySVG.xright - 6) +
                       '" y1="' + mySVG.yup + '" y2="' + mySVG.yup + '" stroke="black" stroke-width="3" />'
+
+        // Indien we kind zijn van een kring: hou tekst van de kring links ervan weg van het bord en zijn namen
+        if (this.isChildOf("Kring")) mySVG.addReserveLeft(-Bord.MARGE_LINKS_IN_KRING);
 
         // Indien we kind zijn van een kring met meer dan 1 kind, voeg 10 pixels extra toe onderaan
         if (this.isChildOf("Kring")) {
