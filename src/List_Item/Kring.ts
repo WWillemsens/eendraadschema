@@ -308,8 +308,11 @@ export class Kring extends Electro_Item {
             // Symbolen naast de kabel zetten
             if (cable_location_available) {
 
-                if ( (this.props.kabel_is_in_buis) && (this.props.kabel_locatie != "Luchtleiding") ) // Rondje voor "in buis" tekenen
-                    mySVG.data += '<circle cx="' + (mySVG.xleft-10) + '" cy="' + (mySVG.yup+40) +'" r="4" style="stroke:black;fill:none" />';
+                if ( (this.props.kabel_is_in_buis) && (this.props.kabel_locatie != "Luchtleiding") ) { // Rondje voor "in buis" tekenen
+                    // Bij "In wand"/"Op wand" centreren tussen de twee wandsymbolen (y+27..37 en y+58..68)
+                    const buis_y = contains(["In wand","Op wand"],this.props.kabel_locatie) ? 47.5 : 40;
+                    mySVG.data += '<circle cx="' + (mySVG.xleft-10) + '" cy="' + (mySVG.yup+buis_y) +'" r="4" style="stroke:black;fill:none" />';
+                }
 
                 switch (this.props.kabel_locatie) {
 
@@ -320,25 +323,25 @@ export class Kring extends Electro_Item {
                         break;
 
                     case "In wand":
-                        mySVG.data += '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-15) + '" y1="' + (mySVG.yup+10) + '" y2="' + (mySVG.yup+30)  + '" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+10) + '" y2="' + (mySVG.yup+10)  + '" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+20) + '" y2="' + (mySVG.yup+20)  + '" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+30) + '" y2="' + (mySVG.yup+30)  + '" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-15) + '" y1="' + (mySVG.yup+65) + '" y2="' + (mySVG.yup+85)  + '" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+85) + '" y2="' + (mySVG.yup+85)  + '" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+65) + '" y2="' + (mySVG.yup+65)  + '" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+75) + '" y2="' + (mySVG.yup+75)  + '" style="stroke:black" />';
+                        mySVG.data += '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-12.5) + '" y1="' + (mySVG.yup+27) + '" y2="' + (mySVG.yup+37)  + '" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+27) + '" y2="' + (mySVG.yup+27)  + '" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+32) + '" y2="' + (mySVG.yup+32)  + '" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+37) + '" y2="' + (mySVG.yup+37)  + '" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-12.5) + '" y1="' + (mySVG.yup+58) + '" y2="' + (mySVG.yup+68)  + '" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+68) + '" y2="' + (mySVG.yup+68)  + '" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+58) + '" y2="' + (mySVG.yup+58)  + '" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+63) + '" y2="' + (mySVG.yup+63)  + '" style="stroke:black" />';
                         break;
 
                     case "Op wand":
-                        mySVG.data += '<line x1="' + (mySVG.xleft-5)  + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+10) + '" y2="' + (mySVG.yup+30)  +'" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+10) + '" y2="' + (mySVG.yup+10)  +'" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+20) + '" y2="' + (mySVG.yup+20)  +'" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+30) + '" y2="' + (mySVG.yup+30)  +'" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-5)  + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+65) + '" y2="' + (mySVG.yup+85)  +'" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+85) + '" y2="' + (mySVG.yup+85)  +'" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+65) + '" y2="' + (mySVG.yup+65)  +'" style="stroke:black" />'
-                                   +  '<line x1="' + (mySVG.xleft-15) + '" x2="' + (mySVG.xleft-5)  + '" y1="' + (mySVG.yup+75) + '" y2="' + (mySVG.yup+75)  +'" style="stroke:black" />';
+                        mySVG.data += '<line x1="' + (mySVG.xleft-7.5)  + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+27) + '" y2="' + (mySVG.yup+37)  +'" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+27) + '" y2="' + (mySVG.yup+27)  +'" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+32) + '" y2="' + (mySVG.yup+32)  +'" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+37) + '" y2="' + (mySVG.yup+37)  +'" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-7.5)  + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+58) + '" y2="' + (mySVG.yup+68)  +'" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+68) + '" y2="' + (mySVG.yup+68)  +'" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+58) + '" y2="' + (mySVG.yup+58)  +'" style="stroke:black" />'
+                                   +  '<line x1="' + (mySVG.xleft-12.5) + '" x2="' + (mySVG.xleft-7.5)  + '" y1="' + (mySVG.yup+63) + '" y2="' + (mySVG.yup+63)  +'" style="stroke:black" />';
                         break;
                 }
             }

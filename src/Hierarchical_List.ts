@@ -144,6 +144,15 @@ const TYPES_ZONDER_RIJ_UITLIJNING: Array<string> = [
   "Aftakdoos", "Domotica gestuurde verbruiker", "Kring", "Leiding", "Aansluiting", "Container",
 ];
 
+// Een domotica gestuurde verbruiker kan de aangestuurde verbruiker in zijn kader tekenen of erachter op de leiding
+function tekentVerbruikerAchterDomotica(item: Electro_Item | null): boolean {
+  return (
+    item != null &&
+    item.getType() == "Domotica gestuurde verbruiker" &&
+    item.props.verbruiker_achter_symbool === true
+  );
+}
+
 export class Hierarchical_List {
   // -- Public variables --
 
@@ -1349,7 +1358,8 @@ export class Hierarchical_List {
         this.active[i] &&
         this.data[i].parent == myParent &&
         !(this.data[i] as Electro_Item).isAttribuut() &&
-        !TYPES_ZONDER_RIJ_UITLIJNING.includes(this.data[i].props.type)
+        (!TYPES_ZONDER_RIJ_UITLIJNING.includes(this.data[i].props.type) ||
+          tekentVerbruikerAchterDomotica(this.data[i] as Electro_Item))
       ) rijIds.push(this.id[i]);
     }
 
@@ -1412,12 +1422,20 @@ export class Hierarchical_List {
     let inSVGIds: Array<number> = new Array<number>(); // Track element IDs for interactive SVG
     let elementCounter: number = 0;
 
+    // Een domotica gestuurde verbruiker die zijn verbruiker in het kader tekent, tekent zijn kinderen zelf.
+    // Die kinderen mogen hier dan niet nog eens naast het kader getekend worden.
+    const parentItem = this.getElectroItemById(myParent) as Electro_Item | null;
+    const parentTekentKinderenZelf =
+      parentItem != null &&
+      parentItem.getType() == "Domotica gestuurde verbruiker" &&
+      !tekentVerbruikerAchterDomotica(parentItem);
+
     // Dan vullen we de array door doorheen de lijst van kinderen te gaan en een tekening van elk kind op te slaan
     for (let i = 0; i < this.length; i++) {
       if (
         this.active[i] &&
         !(this.data[i] as Electro_Item).isAttribuut() &&
-        (this.data[i].parent == myParent ||
+        ((this.data[i].parent == myParent && !parentTekentKinderenZelf) ||
           (includeparent == true && this.id[i] == myParent))
       ) {
         let mytype: string = (this.data[i] as Electro_Item).getType();
@@ -1481,7 +1499,15 @@ export class Hierarchical_List {
             break;
 
           case "Domotica gestuurde verbruiker":
-            inSVG[elementCounter] = this.data[i].toSVG(); //Maak de tekening
+            if (
+              this.id[i] != myParent &&
+              tekentVerbruikerAchterDomotica(this.data[i] as Electro_Item)
+            ) {
+              // Domoticasymbool en aangestuurde verbruiker horizontaal na elkaar op de leiding
+              inSVG[elementCounter] = this.toSVG(this.id[i], "horizontal", 0, true);
+            } else {
+              inSVG[elementCounter] = this.data[i].toSVG(); //Maak de tekening
+            }
             this.tekenVerticaleLijnIndienKindVanKring(
               this.data[i] as Electro_Item,
               inSVG[elementCounter]

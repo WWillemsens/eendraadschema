@@ -378,7 +378,7 @@ export const SitPlanView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100vh', overflow: 'hidden', margin: 0, padding: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: 'calc(100vh - var(--menu-height))', overflow: 'hidden', margin: 0, padding: 0 }}>
       {/* Ribbon for sitplan controls */}
       <div id="ribbon" style={{ 
         display: 'flex', 

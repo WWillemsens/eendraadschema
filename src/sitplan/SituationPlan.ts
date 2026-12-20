@@ -572,8 +572,9 @@ export class SituationPlan {
     for (let i = 0; i < outstruct.numpages; i++) {
       let svgstr = "";
 
+      // Zelfde afmetingen als het blad in de editor (#paper in SitPlanView.css: 277mm x 190mm)
       let maxx = getPixelsPerMillimeter() * 277;
-      let maxy = getPixelsPerMillimeter() * 150;
+      let maxy = getPixelsPerMillimeter() * 190;
       let minx = 0;
       let miny = 0;
 
@@ -596,6 +597,14 @@ export class SituationPlan {
           }
 
           let str = element.getAdres();
+          if (fitToPage && str) {
+            // Ook het label moet binnen de afdruk vallen (breedte grof geschat)
+            const halfwidth = (str.length * fontsize * 0.6) / 2;
+            maxx = Math.max(maxx, element.labelposx + halfwidth);
+            minx = Math.min(minx, element.labelposx - halfwidth);
+            maxy = Math.max(maxy, element.labelposy + fontsize);
+            miny = Math.min(miny, element.labelposy - fontsize);
+          }
           svgstr += `<text x="${element.labelposx}" y="${
             element.labelposy
           }" font-size="${fontsize}" fill="${element.getKringColor() ?? "black"}" text-anchor="middle" dominant-baseline="middle">${htmlspecialchars(

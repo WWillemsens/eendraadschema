@@ -97,7 +97,7 @@ export function printsvg() {
       pagerange = rangeInput.value.trim();
     }
 
-    const sitplanprint = globalThis.structure.sitplan.toSitPlanPrint();
+    const sitplanprint = globalThis.structure.sitplan.toSitPlanPrint(true);
 
     // If autopage, overwrite the input fields
     if (globalThis.structure.print_table.enableAutopage) {
@@ -128,7 +128,7 @@ export function printsvg() {
   }
 
   function renderPrintSVG_sitplan(page: number) {
-    const outstruct = globalThis.structure.sitplan.toSitPlanPrint();
+    const outstruct = globalThis.structure.sitplan.toSitPlanPrint(true);
     const printarea = document.getElementById("printarea");
     if (printarea == null) return;
     printarea.innerHTML =
@@ -146,6 +146,9 @@ export function printsvg() {
 
   globalThis.structure.print_table.setHeight(height);
   globalThis.structure.print_table.setMaxWidth(width + 10);
+
+  // flattenSVG vult de pagemarkers (incl. "Start op nieuwe pagina"); dit moet gebeuren vóór autopage()
+  flattenSVGfromString(outSVG.data);
 
   // Then we display all the print options
 

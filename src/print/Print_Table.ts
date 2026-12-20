@@ -240,15 +240,15 @@ export class Print_Table {
           
             A4
 
-            Height: 210-20-30-5-5  --> 150
-            Width: 297-20 --> 277
-            Ratio: 1.8467
+            Height: 210-12-20-2  --> 176
+            Width: 297-12 --> 285
+            Ratio: 1.6193
         
             A3
         
-            Height: 297-20-30-5-5 --> 237
-            Width: 420-20 --> 400
-            Ratio: 1.6878  
+            Height: 297-12-20-2 --> 263
+            Width: 420-12 --> 408
+            Ratio: 1.5513  
         */
 
     //First set all pages to maximum to avoid that we bump into boundaries
@@ -257,7 +257,7 @@ export class Print_Table {
     });
 
     let height = this.getstopy() - this.getstarty();
-    let maxsvgwidth = height * (this.getPaperSize() == "A3" ? 1.6878 : 1.8467);
+    let maxsvgwidth = height * (this.getPaperSize() == "A3" ? 1.5513 : 1.6193);
     let minsvgwidth = (3 / 4) * maxsvgwidth;
 
     // Apply scale: if scale is 0.5, we can fit 2x more on a page (divide by scale)

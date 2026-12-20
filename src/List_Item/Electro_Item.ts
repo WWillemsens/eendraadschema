@@ -290,10 +290,14 @@ export class Electro_Item extends List_Item {
     let returnstr:string = "";
     if (!(/^\s*$/.test(this.props.adres))) { //check if adres contains only white space
       const x = (mySVG.xright-20)/2 + 21 + shiftx;
-      const halfwidth = svgTextWidth(htmlspecialchars(this.props.adres),10,'font-style="italic"') / 2;
+      // "|" in de tekst = nieuwe lijn
+      const lijnen: string[] = String(this.props.adres).split("|").map((lijn: string) => lijn.trim());
+      const halfwidth = Math.max(...lijnen.map((lijn) => svgTextWidth(htmlspecialchars(lijn),10,'font-style="italic"'))) / 2;
       mySVG.addTextExtent(x - halfwidth, x + halfwidth);
-      returnstr = '<text x="' + x + '" y="' + starty + '" style="text-anchor:middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic">' + htmlspecialchars(this.props.adres) + '</text>';
-      mySVG.ydown = mySVG.ydown + godown;
+      lijnen.forEach((lijn, i) => {
+        returnstr += '<text x="' + x + '" y="' + (starty + 12*i) + '" style="text-anchor:middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic">' + htmlspecialchars(lijn) + '</text>';
+      });
+      mySVG.ydown = mySVG.ydown + godown + 12*(lijnen.length-1);
     }
     return returnstr;
   }

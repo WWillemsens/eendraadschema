@@ -508,10 +508,14 @@ export class Aansluiting extends Electro_Item {
 
         // Indien adres niet leeg is, plaats het onderaan
         if (!(/^\s*$/.test(this.props.adres))) { //check if adres contains only white space
-            mySVG.data += '<text x="' + (41+extrashift) + '" y="' + (mySVG.yup+mySVG.ydown+10) 
-                       + '" style="text-anchor:middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic">' 
-                       + htmlspecialchars(this.props.adres) + '</text>';
-            mySVG.ydown += 15;
+            // "|" in de tekst = nieuwe lijn
+            const adreslijnen = this.props.adres.split("|");
+            adreslijnen.forEach((lijn, i) => {
+                mySVG.data += '<text x="' + (41+extrashift) + '" y="' + (mySVG.yup+mySVG.ydown+10+12*i)
+                           + '" style="text-anchor:middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic">'
+                           + htmlspecialchars(lijn.trim()) + '</text>';
+            });
+            mySVG.ydown += 15 + 12*(adreslijnen.length-1);
         }
 
         // Naam onderaan zetten (links-onder)
